@@ -1,0 +1,50 @@
+name: Tests
+
+# Runs the unit tests, that do not need the network. The integration tests download
+# components from EasyEDA, so they are only run by hand.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Python 3.8 is not available on the later versions of Ubuntu
+        os: [ubuntu-24.04, windows-latest]
+        python: ["3.8", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Run the unit tests
+        run: |
+          python -m pip install . pytest
+          python -m pytest
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check the code with ruff
+        run: |
+          # --group needs pip 25.1
+          python -m pip install --upgrade "pip>=25.1"
+          python -m pip install --group lint
+          ruff check easylib2kicad test
+          ruff format --check easylib2kicad test

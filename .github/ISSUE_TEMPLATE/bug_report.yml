@@ -1,0 +1,40 @@
+name: Bug report
+description: A component is not created, or something is wrong in its symbol, its footprint or its 3D model
+labels: ["bug"]
+body:
+  - type: input
+    id: part-number
+    attributes:
+      label: Part number
+      description: The LCSC part numbers of the components that have the problem
+      placeholder: C20526
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The complete command that you used
+      placeholder: easylib2kicad C20526 --dir my_lib
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: What you get, and what you expected. Add the messages of the command, and a screenshot if the problem is visible in KiCad.
+    validations:
+      required: true
+  - type: input
+    id: easylib2kicad-version
+    attributes:
+      label: Version of easylib2kicad
+      description: The result of `easylib2kicad --version`
+    validations:
+      required: true
+  - type: input
+    id: kicad-version
+    attributes:
+      label: Version of KiCad
+    validations:
+      required: true

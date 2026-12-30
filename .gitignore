@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Tools
+.coverage
+.pytest_cache/
+.ruff_cache/
+
+# Editors
+.idea/
+.vscode/
+.DS_Store
+
+# Default output of easylib2kicad
+/easylib2kicad_lib/
+/easylib2kicad.log

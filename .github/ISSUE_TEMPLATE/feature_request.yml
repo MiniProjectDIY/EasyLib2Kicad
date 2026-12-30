@@ -1,0 +1,22 @@
+name: Feature request
+description: Something that easylib2kicad should do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need
+      description: What you want to do, and why it is not possible or not easy now
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What should easylib2kicad do
+      description: The option, the result or the behavior that you would like
+  - type: input
+    id: part-number
+    attributes:
+      label: Part number
+      description: An LCSC part number that shows the need, if there is one
+      placeholder: C20526
