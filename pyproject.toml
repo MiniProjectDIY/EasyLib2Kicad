@@ -1,6 +1,6 @@
 [project]
 name = "EasyLib2Kicad"
-version = "1.1.0"
+version = "1.2.0"
 description = "Create KiCad symbols, footprints and 3D models from LCSC / JLCPCB part numbers, with the data of LCEDA / EasyEDA"
 readme = "README.md"
 requires-python = ">=3.8"
