@@ -159,7 +159,7 @@ The next components can be added to the same libraries with the same command. Th
 
 ## Good to know
 
-* The data comes from the public addresses of EasyEDA, without any account. They are not documented, so they can change: update easylib2kicad if nothing can be downloaded anymore. When EasyEDA does not answer, the same data is downloaded from LCEDA (`lceda.cn`), its Chinese version.
+* The data comes from the public addresses of EasyEDA, without any account. They are not documented, so they can change: update easylib2kicad if nothing can be downloaded anymore. The same components are also on LCEDA (`lceda.cn`), its Chinese version: the site that gives the first files faster is used, and the other one when it does not have a file. Only some descriptions are not worded the same way on the two sites.
 * Always check the footprints before you order a board. The data comes from EasyEDA, which can also be wrong.
 * The clearance of the courtyard is 1 mm for the BGAs, 0.5 mm for the connectors, the crystals and the canned capacitors, 0.15 mm for the components smaller than 1.5 mm, and 0.25 mm for the others. EasyEDA does not give the kind of component, so it is guessed from the name of the footprint.
 * Some connectors are sunk in the board or placed on its edge. EasyEDA shows where this edge has to be: it is drawn on `Dwgs.User`, and a warning is displayed. Make the outline of your board (`Edge.Cuts`) follow it. The holes inside the board, e.g. under the reverse mount LEDs, are directly on `Edge.Cuts`.

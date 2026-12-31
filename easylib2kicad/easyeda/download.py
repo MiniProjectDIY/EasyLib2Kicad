@@ -5,12 +5,17 @@ Nearly all the time needed to create a component is spent waiting for EasyEDA. `
 downloads a file in the background, and `get` returns its content : it waits for the
 end of the download, or does it if it was not started.
 
+The files are on two sites, EasyEDA and LCEDA. Which one is the fastest depends on the
+country, so the first files are downloaded from both. The other site is used when the
+fastest one does not give a file, or does not have a component.
+
 EasyEDA does not document these addresses, and changed some of them in the past. So the
-content of the files is checked, and LCEDA is used when EasyEDA does not give them.
+content of the files is checked.
 """
 
 import json
 import logging
+import queue
 import re
 import threading
 import time
@@ -47,6 +52,9 @@ _lock = threading.Lock()
 _local = threading.local()
 # The sites that did not answer are the last ones to be used for the next files
 _unreachable = set()
+# {API or MODULES: fastest site, or None if no one gave the first file}
+_fastest = {}
+_comparison = threading.Lock()
 
 
 class DownloadError(Exception):
@@ -127,25 +135,94 @@ def start(pool, url):
 
 
 def _download(url):
+    content = _compare_sites(url)
+    if content is not None:
+        return content
+
     errors = []
+    missing = None
     for address in _get_addresses(url):
+        if missing and _get_site(address) in _unreachable:
+            break
         if errors:
             logging.warning(f"{errors[-1]}, trying {_get_site(address)}")
         try:
-            return _download_from(address)
+            content = _download_from(address)
         except DownloadError as e:
             errors.append(str(e))
+            continue
+        if not _is_missing(address, content):
+            return content
+        # A few components are only on one of the sites
+        missing = missing or content
 
+    if missing:
+        return missing
     raise DownloadError(", ".join(errors))
+
+
+def _compare_sites(url):
+    """
+    Download the first file of each kind from the two sites at the same time. The site
+    that gives it first is then the first one to be used.
+
+    Return the content of the file, or None if the sites are already compared, or if
+    they do not have the file.
+    """
+    kind = _get_kind(url)
+    if kind is None or kind in _fastest:
+        return None
+    # The other threads wait to know which site to use
+    with _comparison:
+        if kind in _fastest:
+            return None
+        answers = queue.SimpleQueue()
+        addresses = _get_addresses(url)
+        for address in addresses:
+            # As a daemon, the slowest one does not delay the end of the program
+            threading.Thread(
+                target=lambda address=address: answers.put(
+                    (_get_site(address), _try_once(address))
+                ),
+                daemon=True,
+            ).start()
+        for _ in addresses:
+            site, content = answers.get()
+            if content is not None:
+                logging.debug(f"{site} is the fastest site")
+                _fastest[kind] = site
+                return None if _is_missing(url, content) else content
+        _fastest[kind] = None
+    return None
+
+
+def _try_once(url):
+    """Return the content of a file, or None if there is any error"""
+    try:
+        response = _request(url)
+    except requests.RequestException:
+        return None
+    is_ok = response.status_code == requests.codes.ok
+    return response.content if is_ok and _is_expected(url, response.content) else None
 
 
 def _get_addresses(url):
     """Return the address of the file on each site, in the order they have to be used"""
     addresses = [url]
-    for site, mirror in MIRRORS.items():
-        if url.startswith(f"{site}/"):
-            addresses.append(url.replace(site, mirror, 1))
-    return sorted(addresses, key=lambda address: _get_site(address) in _unreachable)
+    kind = _get_kind(url)
+    if kind:
+        addresses.append(url.replace(kind, MIRRORS[kind], 1))
+
+    def get_priority(address):
+        site = _get_site(address)
+        return site in _unreachable, site not in _fastest.values()
+
+    return sorted(addresses, key=get_priority)
+
+
+def _get_kind(url):
+    """Return API or MODULES, or None if the file is not on two sites"""
+    return next((site for site in MIRRORS if url.startswith(f"{site}/")), None)
 
 
 def _get_site(url):
@@ -168,6 +245,11 @@ def _is_expected(url, content):
         except ValueError:
             return False
     return True
+
+
+def _is_missing(url, content):
+    """Return if the site answers that it does not have the component"""
+    return "/api/" in url and json.loads(content).get("success") is False
 
 
 def _download_from(url):

@@ -22,9 +22,12 @@ def restore_logging():
 
 @pytest.fixture
 def new_downloads(monkeypatch):
-    """Forget the other downloads, and do not wait between the attempts"""
+    """
+    Forget the other downloads, do not wait between the attempts, and use EasyEDA first
+    """
     monkeypatch.setattr(download, "RETRY_DELAY", 0)
     monkeypatch.setattr(download, "_unreachable", set())
+    monkeypatch.setattr(download, "_fastest", dict.fromkeys(download.MIRRORS))
     # An error can be kept until the next garbage collection
     monkeypatch.setattr(download, "_started", WeakValueDictionary())
 
