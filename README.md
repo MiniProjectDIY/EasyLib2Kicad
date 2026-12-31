@@ -12,6 +12,8 @@ easylib2kicad generates the KiCad symbol, footprint and 3D model of a component 
 easylib2kicad C20526 C165948
 ```
 
+It can also [update your existing libraries](https://github.com/MiniProjectDIY/EasyLib2Kicad#updating-existing-libraries), and keep their links with your schematics and your boards.
+
 ## What you get
 
 In the pictures and the tables below, *before* is the result without the improvements of easylib2kicad, and *after* with them.
@@ -156,6 +158,41 @@ The next components can be added to the same libraries with the same command. Th
 | `--logging-level` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL` | `INFO` |
 | `--log-file` | Also write the logs to `easylib2kicad.log` | |
 | `--version` | Print the version | |
+
+`easylib2kicad --help` also shows these options, and `easylib2kicad update --help` the ones of the next section.
+
+## Updating existing libraries
+
+`easylib2kicad update` downloads again the components of your libraries, even the ones that another tool created, if their symbols have a field with the LCSC part number (`LCSC`, `LCSC Part #`, `JLCPCB`...):
+
+```
+easylib2kicad update --symbol-dir libs/symbols --footprint-dir libs/footprints --dry-run
+```
+
+Remove `--dry-run` to update them.
+
+| Option | Effect |
+|---|---|
+| `--symbol-dir` | Folder of the symbol libraries, that can be in subfolders, or one `.kicad_sym` file. Required |
+| `--footprint-dir` | Folder of the footprint libraries, that can be in subfolders. Required |
+| `--exclude` | Folders in `--symbol-dir`, or `.kicad_sym` files, that are not modified |
+| `--dry-run` | Only show what would be updated, without any download |
+
+What is updated, and what is kept:
+
+| Updated | Kept |
+|---|---|
+| Drawing and pins of the symbols | Names of the symbols |
+| Fields that easylib2kicad creates, e.g. `Value`, `MPN`, `LCSC` | Field `Footprint`, and your own fields |
+| Drawing, pads and courtyard of the footprints | Names of the files of the footprints |
+| 3D models, that are added if there were none | Folder of the 3D models, and how it is written in the links |
+
+So your schematics and your boards still find their symbols and their footprints. They only change when you use *Update Symbols from Library* and *Update Footprints from Library* in KiCad.
+
+* The footprint of a symbol is the file of `--footprint-dir` that its field `Footprint` names. If there is none, e.g. for a footprint of KiCad, only the symbol is updated.
+* `--exclude` protects the symbols that you drew or modified yourself. Give the names of their folders, or of their `.kicad_sym` files, in `--symbol-dir`: `--exclude my_parts my_modules`. The footprints and the 3D models that they use are not modified either.
+* Nothing is modified before the end of the downloads. The previous files are then saved in `kicad_library_backup_<date>.zip`, in the current folder.
+* A warning is displayed when the pins of a symbol have moved, or when the pads of a footprint do not have the same numbers as before.
 
 ## Good to know
 

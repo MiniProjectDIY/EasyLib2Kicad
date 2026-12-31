@@ -18,18 +18,25 @@ from .symbol.create import create_symbol
 
 def create_components(part_numbers, options):
     """Create the components in order, and return the ones that failed"""
-    failed = []
-    start_downloads = partial(_start_downloads, options=options)
-    for part_number in prefetch.in_advance(part_numbers, start_downloads):
-        try:
-            create_component(part_number, options)
-        except download.DownloadError as e:
-            logging.error(f"{part_number} is not created: {e}")
-            failed.append(part_number)
-        except Exception:
-            logging.exception(f"{part_number} is not created")
-            failed.append(part_number)
-    return failed
+    start = partial(start_downloads, options=options)
+    return [
+        part_number
+        for part_number in prefetch.in_advance(part_numbers, start)
+        if not try_to_create(part_number, options)
+    ]
+
+
+def try_to_create(part_number, options):
+    """Create a component, and return if it is created. The errors are logged."""
+    try:
+        create_component(part_number, options)
+    except download.DownloadError as e:
+        logging.error(f"{part_number} is not created: {e}")
+    except Exception:
+        logging.exception(f"{part_number} is not created")
+    else:
+        return True
+    return False
 
 
 def create_component(part_number, options):
@@ -50,7 +57,7 @@ def create_component(part_number, options):
         create_symbol(symbols, part_number, footprint_name, datasheet, options)
 
 
-def _start_downloads(part_number, start, options):
+def start_downloads(part_number, start, options):
     """Start the downloads of all the files that `create_component` needs"""
     start(download.product_url(part_number))
     symbols, footprint = download.get_component_uuids(part_number)

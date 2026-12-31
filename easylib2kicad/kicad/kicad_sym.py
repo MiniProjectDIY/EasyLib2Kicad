@@ -12,16 +12,12 @@ from __future__ import annotations
 
 import logging
 import os
-import re
 from dataclasses import dataclass, field
 
-from .sexpr import Point, expression, quote, write_points
+from .sexpr import Point, expression, parse, quote, write_points
 
 FORMAT_VERSION = 20210201
 HEADER = f"(kicad_symbol_lib (version {FORMAT_VERSION}) (generator easylib2kicad)"
-
-STRING = re.compile(r'"(?:[^"\\]|\\.)*"', re.DOTALL)
-STRING_OR_PARENTHESIS = re.compile(STRING.pattern + "|[()]", re.DOTALL)
 
 
 @dataclass
@@ -223,24 +219,10 @@ def _write_fill(is_filled):
 
 
 def find_symbol(library, name):
-    """
-    Return the start and the end of a symbol in the content of a library, or None.
-
-    The layout of the file does not matter, as KiCad changes it when it saves a library.
-    """
-    # the name can hold characters that are special in a regex : "(", "+"...
-    for symbol in re.finditer(rf'\(\s*symbol\s+"{re.escape(name)}"', library):
-        # The parentheses that are in a string do not count
-        before = STRING.sub("", library[: symbol.start()])
-        if before.count("(") - before.count(")") != 1:
-            # Only the symbols are directly in (kicad_symbol_lib ...) : this is a unit
-            continue
-
-        depth = 0
-        for token in STRING_OR_PARENTHESIS.finditer(library, symbol.start()):
-            depth += {"(": 1, ")": -1}.get(token[0], 0)
-            if depth == 0:
-                return symbol.start(), token.end()
+    """Return the start and the end of a symbol in the content of a library, or None"""
+    for symbol in parse(library).all("symbol"):
+        if symbol.words[0].text == name:
+            return symbol.start, symbol.end
     return None
 
 

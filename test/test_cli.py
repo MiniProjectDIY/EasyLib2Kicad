@@ -77,6 +77,26 @@ def test_library_without_name(created, capsys, value):
     assert not created
 
 
+def test_update_is_only_a_command_at_the_beginning(created, monkeypatch):
+    updated = []
+    monkeypatch.setattr(cli, "update", updated.append)
+    cli.main(["update", "--dry-run", "C1"])
+    assert updated == [["--dry-run", "C1"]] and not created
+
+    cli.main(["C1", "--dir", "update"])
+    assert len(updated) == 1 and created[0][1].output_dir == "update"
+
+
+@pytest.mark.parametrize("arguments", [["--help"], []])
+def test_the_help_shows_the_two_commands(capsys, arguments):
+    with pytest.raises(SystemExit):
+        cli.main(arguments)
+
+    output = "".join(capsys.readouterr())
+    assert "usage: easylib2kicad part_number" in output
+    assert "\n       easylib2kicad update --symbol-dir" in output
+
+
 def test_step_models(created):
     cli.main(["C1", "--models", "STEP"])
 

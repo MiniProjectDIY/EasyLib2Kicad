@@ -1,5 +1,5 @@
 """
-Command line of easylib2kicad.
+Command line of easylib2kicad. The one of `easylib2kicad update` is in update/cli.py.
 """
 
 import argparse
@@ -10,6 +10,7 @@ from importlib.metadata import version
 
 from .converter import create_components
 from .options import Options
+from .update.cli import update
 
 LOG_FILE = "easylib2kicad.log"
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
@@ -19,7 +20,22 @@ INTERRUPTED = 130
 
 
 def main(argv=None):
-    """Create the components of the command line. Exit with 1 if some of them failed"""
+    """Run the command line. Exit with 1 if some components failed"""
+    argv = sys.argv[1:] if argv is None else argv
+    try:
+        # The part numbers can be the first arguments, so argparse can not do this
+        failed = update(argv[1:]) if argv[:1] == ["update"] else create(argv)
+    except KeyboardInterrupt:
+        logging.error("interrupted")
+        logging.shutdown()
+        # sys.exit would wait for the downloads that are still running
+        os._exit(INTERRUPTED)
+    if failed:
+        sys.exit(1)
+
+
+def create(argv):
+    """Create the components of the command line, and return the ones that failed"""
     arguments = _get_parser().parse_args(argv)
     _set_up_logging(arguments.logging_level, arguments.log_file)
     options = Options(
@@ -34,20 +50,13 @@ def main(argv=None):
         skip_existing=arguments.skip_existing,
     )
 
-    try:
-        failed = create_components(arguments.part_numbers, options)
-    except KeyboardInterrupt:
-        logging.error("interrupted")
-        logging.shutdown()
-        # sys.exit would wait for the downloads that are still running
-        os._exit(INTERRUPTED)
-
+    failed = create_components(arguments.part_numbers, options)
     if failed:
         logging.error(
             f"{len(failed)} of {len(arguments.part_numbers)} components are not "
             f"created: {', '.join(failed)}"
         )
-        sys.exit(1)
+    return failed
 
 
 def _set_up_logging(level, with_file):
@@ -78,9 +87,19 @@ def _get_library_folder(suffix):
 def _get_parser():
     parser = argparse.ArgumentParser(
         prog="easylib2kicad",
-        description="Create the symbol, footprint and 3D model of components of the "
-        "shop LCSC for KiCad 10 or higher, with the data of EasyEDA.",
-        epilog="example: easylib2kicad C20526 C2040 --dir my_lib --symbol-dir my_parts",
+        usage="%(prog)s part_number [part_number ...] [options]\n"
+        "       %(prog)s update --symbol-dir FOLDER --footprint-dir FOLDER [options]",
+        description="""\
+Create the symbol, footprint and 3D model of components of the shop LCSC for
+KiCad 10 or higher, with the data of EasyEDA.
+
+"easylib2kicad update" updates the components of existing libraries. Its options
+are not the ones below, see "easylib2kicad update --help".""",
+        epilog="""\
+examples:
+  easylib2kicad C20526 C2040 --dir my_lib --symbol-dir my_parts
+  easylib2kicad update --symbol-dir symbols --footprint-dir footprints --dry-run""",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     add = parser.add_argument
     add(
